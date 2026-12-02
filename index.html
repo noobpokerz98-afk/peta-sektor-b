@@ -276,6 +276,36 @@ h2{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform
   .rr-tbl th,.rr-tbl tr.sep td,.rr-leg i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .rr-map{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ===== Panduan AI (Kopral Peta) ===== */
+#pdRing{position:fixed;z-index:5000;border:3px solid #ffd43b;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,15,12,.55);pointer-events:none;transition:all .3s ease}
+#pdRing.tiada{width:0!important;height:0!important;left:50%!important;top:50%!important;border:0}
+#pdCard{position:fixed;z-index:5001;display:flex;align-items:flex-end;gap:6px;max-width:min(430px,calc(100vw - 24px));transition:left .3s ease,top .3s ease}
+#pdCard .pd-bot{flex:0 0 96px;animation:pdBob 2.4s ease-in-out infinite}
+#pdCard .pd-bot svg{width:96px;height:auto;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+@keyframes pdBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#pdCard .pd-bub{position:relative;background:var(--panel);color:var(--ink);border:2px solid var(--accent);border-radius:14px;padding:12px 14px 10px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:13.5px;line-height:1.45;margin-bottom:22px}
+#pdCard .pd-bub:before{content:"";position:absolute;left:-11px;bottom:18px;border:10px solid transparent;border-right-color:var(--accent);border-left:0}
+#pdCard .pd-nm{padding-right:18px;font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
+#pdCard .pd-nm span{color:var(--muted);font-weight:600}
+#pdCard h4{margin:0 0 4px;font-size:15px}
+#pdCard p{margin:0 0 9px}
+#pdCard .pd-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#pdCard .pd-row button{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:6px 11px;font:600 12px var(--body);cursor:pointer}
+#pdCard .pd-row button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#pdCard .pd-row .gap{flex:1}
+#pdCard .pd-x{position:absolute;top:4px;right:6px;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;padding:2px 4px}
+#pdCard label{display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:7px;cursor:pointer}
+#pdCard .pd-dots{display:flex;gap:4px;margin-top:6px}
+#pdCard .pd-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+#pdCard .pd-dots i.on{background:var(--accent)}
+#panduanBtn{white-space:nowrap}
+#pdCard .pd-off{display:block;margin-top:8px;border:0;background:none;color:var(--muted);font-size:11.5px;text-decoration:underline;cursor:pointer;padding:0}
+@media (max-width:720px){
+  #pdCard{left:12px!important;right:12px;top:auto!important;bottom:12px;max-width:none}
+  #pdCard .pd-bot{flex-basis:70px}#pdCard .pd-bot svg{width:70px}
+  #pdCard .pd-bub{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -306,7 +336,7 @@ h2{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform
       <button id="modePetak" aria-pressed="false">Op Suluh</button>
       <button id="modeRondaan" aria-pressed="false">Rondaan</button>
     </div>
-    <div class="user-chip" id="userChip" hidden><span id="userName"></span><span class="sync" id="syncTxt"></span><button id="btnLogout" type="button">Log keluar</button></div>
+    <div class="user-chip" id="userChip" hidden><span id="userName"></span><span class="sync" id="syncTxt"></span><button id="panduanBtn" type="button" title="Buka panduan AI">&#129302; Panduan</button><button id="btnLogout" type="button">Log keluar</button></div>
     <div class="jump" aria-label="Lompat ke sektor">
       <button data-jump="ALL">Semua</button>
       <button data-jump="B1">B1</button>
@@ -1749,6 +1779,90 @@ function bacaLaporan(r){ if(!TTS) return;
   u.rate=0.95; u.onend=u.onerror=()=>{ svBaca=false; $('svBaca').textContent='▶ Baca laporan'; };
   speechSynthesis.speak(u); svBaca=true; $('svBaca').textContent='■ Henti bacaan'; }
 if(TTS){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); }
+/* suara aluan selepas log masuk (pelayar perlukan satu sentuhan dahulu sebelum boleh bersuara) */
+const ALUAN='Welcome to the Operations Map of Operation Keris Parang, Sector Bravo, Series Six, twenty twenty-six.';
+let aluanDone=false;
+const LELAKI=/\b(male|david|mark|guy|ryan|george|james|thomas|eric|christopher|roger|steffan|brian|daniel|aaron|fred|alex|tom|oliver|arthur)\b/i;
+function suaraLelaki(){ const vs=speechSynthesis.getVoices(), en=vs.filter(v=>/^en/i.test(v.lang)&&!/female/i.test(v.name));
+  return en.find(v=>LELAKI.test(v.name)&&/en-GB/i.test(v.lang))||en.find(v=>LELAKI.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null; }
+function aluan(){ if(aluanDone||!TTS||!bunyiOn) return; aluanDone=true;
+  const u=new SpeechSynthesisUtterance(ALUAN), v=suaraLelaki(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-GB';
+  u.rate=0.92; u.pitch=(v&&LELAKI.test(v.name))?1:0.7;
+  u.onerror=e=>{ if(e.error==='not-allowed') aluanDone=false; };
+  try{ speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){ aluanDone=false; } }
+function aluanCuba(){ if(aluanDone) return; if(speechSynthesis.getVoices().length) aluan(); else setTimeout(aluan,400); }
+
+/* ===== Panduan AI: karikatur Kopral Peta terangkan setiap fungsi ===== */
+const BOT_SVG='<svg viewBox="0 0 120 150" aria-hidden="true"><line x1="60" y1="22" x2="60" y2="8" stroke="#3b4a40" stroke-width="4"/><path d="M60 0c-5 0-9 4-9 9 0 7 9 15 9 15s9-8 9-15c0-5-4-9-9-9z" fill="#d4561c"/><circle cx="60" cy="9" r="3.2" fill="#fff"/>'
++'<rect x="18" y="26" width="84" height="66" rx="26" fill="#e9eee6" stroke="#3b4a40" stroke-width="4"/>'
++'<path d="M14 40c4-20 30-26 52-24 18 2 34 8 38 18-14-3-40-4-62 1-12 3-22 6-28 5z" fill="#4b5d23" stroke="#2c3814" stroke-width="3"/><circle cx="36" cy="30" r="5" fill="#ffd43b" stroke="#2c3814" stroke-width="2"/>'
++'<rect x="28" y="46" width="64" height="34" rx="14" fill="#1d2421"/><g class="pd-eye"><ellipse cx="46" cy="61" rx="6" ry="7" fill="#7ee0ff"/><ellipse cx="74" cy="61" rx="6" ry="7" fill="#7ee0ff"/></g><path d="M50 72q10 7 20 0" stroke="#7ee0ff" stroke-width="3" fill="none" stroke-linecap="round"/>'
++'<circle cx="24" cy="66" r="5" fill="#f08c8c" opacity=".6"/><circle cx="96" cy="66" r="5" fill="#f08c8c" opacity=".6"/>'
++'<rect x="34" y="94" width="52" height="40" rx="12" fill="#5c7330" stroke="#2c3814" stroke-width="4"/><rect x="48" y="104" width="24" height="16" rx="3" fill="#e9eee6" stroke="#2c3814" stroke-width="2"/><path d="M52 112h16M60 106v12" stroke="#d4561c" stroke-width="2"/>'
++'<path d="M86 104q18-6 22-26" stroke="#3b4a40" stroke-width="7" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 86 104;-14 86 104;0 86 104" dur="1.2s" repeatCount="indefinite"/></path><circle cx="108" cy="76" r="7" fill="#e9eee6" stroke="#3b4a40" stroke-width="3"/>'
++'<path d="M34 108q-12 8-10 24" stroke="#3b4a40" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="40" y="134" width="14" height="12" rx="4" fill="#3b4a40"/><rect x="66" y="134" width="14" height="12" rx="4" fill="#3b4a40"/></svg>';
+const PANDUAN=[
+ {t:null,h:'Hai, saya Kopral Peta!',p:'Saya akan bawa tuan/puan melihat setiap fungsi dalam Peta Tanda Sektor B. Tekan <b>Mula</b> untuk teruskan, <b>Langkau</b> untuk tutup buat masa ini, atau <b>Tutup panduan AI terus</b> supaya saya tak muncul lagi.'},
+ {t:'.seg',h:'Mod peta',p:'Tiga mod utama: <b>Titik GR</b> untuk plot titik, <b>Op Suluh</b> untuk laporan penglihatan Op Suluh Kenyalang, dan <b>Rondaan</b> untuk laluan rondaan.'},
+ {t:'.jump',h:'Lompat ke sektor',p:'Tekan <b>Semua</b>, <b>B1</b>, <b>B2</b> atau <b>B3</b> untuk terus ke kawasan sektor itu atas peta.'},
+ {t:'#ukurTop',h:'Ukur jarak',p:'Ketik dua titik atau lebih atas peta untuk dapat jarak setiap segmen dan jumlah jarak. Boleh ketik pos terus.'},
+ {t:'#kotakTop',h:'Petak peta (Word)',p:'Ketik dua bucu kawasan, pilih tajuk dan kelasifikasi, kemudian muat turun peta kawasan itu dalam fail Word lengkap dengan nombor grid.'},
+ {t:'#map',h:'Peta',p:'Ketik mana-mana tempat atas peta untuk lihat GR. Ketik titik, pos atau laporan untuk lihat butirannya. Cubit atau skrol untuk zum.'},
+ {t:'#tabTanda',h:'Tab Tanda',p:'Taip GR 6 angka (contoh 185160) atau ketik peta, pilih sektor dan kategori, kemudian simpan titik.'},
+ {t:'#tabSenarai',h:'Tab Senarai',p:'Senarai semua titik. Boleh cari, tapis ikut sektor, dan eksport ke CSV atau salin.'},
+ {t:'#tabPetak',h:'Tab Op Suluh',p:'Masukkan laporan penglihatan dan GTC, tapis ikut jenis, pos dan hari. Tekan <b>Baca penuh</b> untuk paparan laporan, dan <b>&#9654; Baca laporan</b> untuk dengar laporan dibacakan. Butang bunyi boleh hidupkan atau matikan bunyi blip.'},
+ {t:'#tabRondaan',h:'Tab Rondaan',p:'Rancang dan lihat laluan rondaan atas peta.'},
+ {t:'#tabStat',h:'Tab Statistik',p:'Statistik Op Suluh ikut sektor, pos, blok waktu dan hari. Tukar antara <b>Op Suluh</b> dan <b>Sasaran</b>, dan jana slide PowerPoint terus dari sini.'},
+ {t:'#panduanBtn',h:'Buka semula panduan',p:'Panduan ini boleh dibuka semula bila-bila masa dengan butang ini. Selamat bertugas!'}
+];
+let pdI=0, pdOn=false, pdRing=null, pdCard=null;
+function pdTutupKekal(){ try{ localStorage.setItem('petaPanduan','tutup'); }catch(e){} }
+function pdBina(){
+  if(pdRing) return;
+  pdRing=document.createElement('div'); pdRing.id='pdRing';
+  pdCard=document.createElement('div'); pdCard.id='pdCard'; pdCard.setAttribute('role','dialog'); pdCard.setAttribute('aria-label','Panduan AI');
+  document.body.append(pdRing,pdCard);
+  window.addEventListener('resize',()=>{ if(pdOn) pdLetak(); });
+  document.addEventListener('keydown',e=>{ if(!pdOn) return; if(e.key==='Escape') panduanTutup(); else if(e.key==='ArrowRight') pdPergi(pdI+1); else if(e.key==='ArrowLeft') pdPergi(pdI-1); });
+}
+function pdSasaran(){ const s=PANDUAN[pdI]; if(!s.t) return null; const el=document.querySelector(s.t); if(!el) return null; const r=el.getBoundingClientRect(); return (r.width&&r.height)?r:null; }
+function pdLetak(){
+  const r=pdSasaran(), pad=6, vw=innerWidth, vh=innerHeight;
+  if(r){ pdRing.classList.remove('tiada'); Object.assign(pdRing.style,{left:(r.left-pad)+'px',top:(r.top-pad)+'px',width:(r.width+pad*2)+'px',height:(r.height+pad*2)+'px'}); }
+  else pdRing.classList.add('tiada');
+  if(vw<=720){ pdCard.style.left=''; pdCard.style.top=''; return; }
+  const cw=pdCard.offsetWidth, ch=pdCard.offsetHeight; let x,y;
+  if(!r){ x=(vw-cw)/2; y=(vh-ch)/2; }
+  else if(r.height>vh*0.6){ x=r.left+30; y=r.top+40; }
+  else { x=r.left+r.width/2-60; y=r.bottom+14; if(y+ch>vh-10) y=r.top-ch-14; }
+  x=Math.max(10,Math.min(x,vw-cw-10)); y=Math.max(10,Math.min(y,vh-ch-10));
+  pdCard.style.left=x+'px'; pdCard.style.top=y+'px';
+}
+function pdPapar(){
+  const s=PANDUAN[pdI], akhir=pdI===PANDUAN.length-1;
+  pdCard.innerHTML='<div class="pd-bot">'+BOT_SVG+'</div><div class="pd-bub"><button class="pd-x" type="button" title="Tutup panduan" data-pd="x">&times;</button>'
+   +'<div class="pd-nm">Kopral Peta <span>'+(pdI+1)+' / '+PANDUAN.length+'</span></div><h4>'+s.h+'</h4><p>'+s.p+'</p>'
+   +'<div class="pd-row">'+(pdI?'<button type="button" data-pd="b">&#8249; Kembali</button>':'')
+   +(akhir?'':'<button type="button" data-pd="s" title="Langkau panduan buat masa ini (akan muncul semula selepas log masuk akan datang)">Langkau</button>')+'<span class="gap"></span>'
+   +'<button type="button" class="pri" data-pd="n">'+(akhir?'Selesai':(pdI?'Seterusnya &#8250;':'Mula &#8250;'))+'</button></div>'
+   +'<button type="button" class="pd-off" data-pd="o">Tutup panduan AI terus (jangan muncul lagi)</button>'
+   +'<div class="pd-dots">'+PANDUAN.map((_,k)=>'<i class="'+(k===pdI?'on':'')+'"></i>').join('')+'</div></div>';
+  pdCard.querySelectorAll('button[data-pd]').forEach(b=>b.onclick=()=>{ const a=b.dataset.pd;
+    if(a==='x') panduanTutup(); else if(a==='b') pdPergi(pdI-1); else if(a==='s') panduanTutup(); else if(a==='o'){ pdTutupKekal(); panduanTutup(); } else if(a==='n'){ if(akhir){ pdTutupKekal(); panduanTutup(); } else pdPergi(pdI+1); } });
+  const el=PANDUAN[pdI].t&&document.querySelector(PANDUAN[pdI].t);
+  if(el&&el.scrollIntoView&&PANDUAN[pdI].t!=='#map') try{ el.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){}
+  requestAnimationFrame(pdLetak);
+}
+function pdPergi(i){ if(i<0||i>=PANDUAN.length) return; pdI=i; try{ blip&&bunyiOn&&blip(); }catch(e){} pdPapar(); }
+function panduanBuka(i){ pdBina(); pdOn=true; pdI=i||0; pdRing.hidden=false; pdCard.hidden=false; pdPapar(); }
+function panduanTutup(){ pdOn=false; if(pdRing){ pdRing.hidden=true; pdCard.hidden=true; } }
+$('panduanBtn').onclick=()=>panduanBuka(0);
+function panduanAuto(){ let t=false; try{ t=localStorage.getItem('petaPanduan')==='tutup'; }catch(e){} if(!t&&token&&$('login').hidden) panduanBuka(0); }
+
+// hanya selepas log masuk: cuba terus; jika pelayar menyekat, suara keluar pada sentuhan pertama dalam website
+let aluanTunggu=false;
+function aluanMula(){ aluanCuba(); aluanTunggu=true; }
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{ if(aluanTunggu&&!aluanDone&&token&&$('login').hidden) aluanCuba(); },true));
 $('svBaca').hidden=!TTS;
 $('svBaca').onclick=()=>{ blip(); if(svBaca){ hentiBaca(); return; } const r=suluh.find(x=>x.id===svId); if(r) bacaLaporan(r); };
 ['svX','svPrev','svNext','svPeta','svEdit'].forEach(id=>$(id).addEventListener('click',()=>{ if(svBaca) hentiBaca(); }));
@@ -1790,7 +1904,7 @@ db={ collection:col=>({
   doc:id=>({ set:async rec=>{ await api('simpan',{col,id,rec}); muat(); }, delete:async()=>{ await api('padam',{col,id}); muat(); } }) }) };
 dlApi={ save:async({filename,data})=>{ const u=URL.createObjectURL(data), a=document.createElement('a'); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); } };
 
-const APP_VER='202612022132';
+const APP_VER='202612022148';
 (async()=>{ try{ const t=await fetch(location.pathname+'?cek='+Date.now(),{cache:'no-store'}).then(r=>r.text()); const m=t.match(/APP_VER='(\d+)'/);
   if(m&&m[1]!==APP_VER){ const k='verReload'; let n=0; try{ n=+sessionStorage.getItem(k)||0; }catch(e){}
     if(n<2){ try{ sessionStorage.setItem(k,n+1); }catch(e){} location.replace(location.pathname+'?v='+m[1]+location.hash); } } }catch(e){} })();
@@ -1808,12 +1922,13 @@ async function muat(){ if(loading||!token) return; loading=true; $('syncTxt').te
   catch(e){ if(e.code!=='sesi') $('syncTxt').textContent='Gagal kemas kini'; if(!marks.length) $('list').innerHTML='<div class="empty">'+esc(e.message||'Data tidak dapat dimuatkan.')+'</div>'; }
   finally{ loading=false; } }
 
-function showLogin(err){ token=null; try{ localStorage.removeItem('petaToken'); }catch(e){}
+function showLogin(err){ token=null; try{ aluanDone=false; aluanTunggu=false; panduanTutup(); }catch(e){} try{ localStorage.removeItem('petaToken'); }catch(e){}
   clearInterval(loadTimer); $('userChip').hidden=true; $('login').hidden=false;
   const le=$('lErr'); le.hidden=!err; le.textContent=err||''; setTimeout(()=>$('lNo').focus(),50); }
 function mula(user){ uid=user.no; canWrite=true; $('login').hidden=true; $('userChip').hidden=false;
   $('userName').textContent=((user.pkt||'')+' '+(user.nama||'')).trim()||user.no;
-  muat(); clearInterval(loadTimer); loadTimer=setInterval(()=>{ if(!document.hidden) muat(); },30000); }
+  muat(); clearInterval(loadTimer); loadTimer=setInterval(()=>{ if(!document.hidden) muat(); },30000);
+  try{ aluanMula(); }catch(e){} setTimeout(()=>{ try{ panduanAuto(); }catch(e){} },1500); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&token) muat(); });
 $('loginForm').addEventListener('submit',async ev=>{ ev.preventDefault(); $('lErr').hidden=true; $('lBtn').disabled=true; $('lBtn').textContent='Menyemak…';
   try{ const j=await api('login',{no:$('lNo').value,pw:$('lPw').value}); token=j.token; try{ localStorage.setItem('petaToken',token); }catch(e){}
