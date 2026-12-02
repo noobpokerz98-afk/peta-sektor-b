@@ -426,7 +426,8 @@ h2{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform
 
       <!-- OP SULUH KENYALANG -->
       <section class="pane" id="panePetak" hidden>
-        <h2>Op SULUH KENYALANG</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Op SULUH KENYALANG</h2>
+          <button class="btn ghost" id="bunyiBtn" type="button" style="padding:5px 10px;font-size:12px" aria-pressed="true" title="Hidupkan atau matikan bunyi blip">Bunyi: Hidup</button></div>
         <p class="banner" id="sMissing" hidden>Simpanan laporan belum aktif. Kemas kini fail PetaApi.gs dalam Apps Script dan buat "New version", kemudian muat semula halaman.</p>
         <div class="counts" id="sCounts"></div>
         <div class="row2">
@@ -464,7 +465,7 @@ h2{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform
           <div class="sv-hd"><div style="flex:1;min-width:0"><span class="tag" id="svTag"></span><h3 id="svTitle"></h3></div><button class="sv-x" id="svX" type="button" aria-label="Tutup">×</button></div>
           <div class="sv-bd"><dl class="sv-meta" id="svMeta"></dl><div class="sv-tx" id="svTx"></div><p class="hint" id="svOk" hidden style="margin-top:8px;color:var(--accent);font-weight:700"></p></div>
           <div class="sv-ft"><button class="btn ghost" id="svPrev" type="button">‹ Sebelum</button><button class="btn ghost" id="svNext" type="button">Seterusnya ›</button><span class="sp"></span>
-            <button class="btn ghost" id="svCopy" type="button">Salin teks</button><button class="btn ghost" id="svPeta" type="button">Lihat di peta</button><button class="btn" id="svEdit" type="button">Kemaskini</button></div>
+            <button class="btn ghost" id="svBaca" type="button">▶ Baca laporan</button><button class="btn ghost" id="svCopy" type="button">Salin teks</button><button class="btn ghost" id="svPeta" type="button">Lihat di peta</button><button class="btn" id="svEdit" type="button">Kemaskini</button></div>
         </div></div>
         <div class="actions"><button class="btn ghost" id="sCsv" type="button">Muat turun CSV laporan</button></div>
         <p class="hint" id="sCsvMsg" hidden></p>
@@ -1713,6 +1714,47 @@ $('svCopy').onclick=async()=>{ const r=suluh.find(x=>x.id===svId); if(!r) return
 $('svPeta').onclick=()=>{ const r=suluh.find(x=>x.id===svId); if(!r) return; closeSView();
   if(typeof r.E==='number') map.flyTo([r.N,r.E],Math.max(map.getZoom(),8),{duration:.6}); else { const pm=marks.find(m=>m.kategori==='pos'&&m.nama===r.pos); if(pm) map.flyTo([pm.N,pm.E],Math.max(map.getZoom(),7),{duration:.6}); } };
 $('svEdit').onclick=()=>{ const r=suluh.find(x=>x.id===svId); closeSView(); if(r) openSForm(r); };
+/* ---- bunyi blip & suara baca laporan ---- */
+let bunyiOn=true; try{ bunyiOn=localStorage.getItem('petaBunyi')!=='0'; }catch(e){}
+let actx=null;
+function blip(k){ if(!bunyiOn) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume();
+  const t=actx.currentTime, seq=k==='buka'?[[880,0],[1320,.07]]:k==='tutup'?[[990,0],[660,.07]]:[[1180,0]];
+  seq.forEach(([f,d])=>{ const o=actx.createOscillator(), g=actx.createGain(); o.type='square'; o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t+d); g.gain.exponentialRampToValueAtTime(0.07,t+d+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.07);
+    o.connect(g); g.connect(actx.destination); o.start(t+d); o.stop(t+d+0.08); }); }catch(e){} }
+function bunyiUI(){ const b=$('bunyiBtn'); b.textContent='Bunyi: '+(bunyiOn?'Hidup':'Tutup'); b.setAttribute('aria-pressed',bunyiOn?'true':'false'); b.style.opacity=bunyiOn?1:.65; }
+$('bunyiBtn').onclick=()=>{ bunyiOn=!bunyiOn; try{ localStorage.setItem('petaBunyi',bunyiOn?'1':'0'); }catch(e){} bunyiUI(); blip(); };
+bunyiUI();
+// blip bila buka tab/mod Op Suluh dan bila klik dalam senarai/peta Op Suluh
+['modePetak','tabPetak'].forEach(id=>$(id).addEventListener('click',()=>blip('buka')));
+$('sList').addEventListener('click',e=>{ if(e.target.closest('.item')) blip(); });
+['svPrev','svNext','svPeta','svEdit','svCopy','sBaru'].forEach(id=>$(id).addEventListener('click',()=>blip()));
+$('svX').addEventListener('click',()=>blip('tutup'));
+// suara
+const TTS=('speechSynthesis' in window);
+const BLN_S={JAN:'Januari',FEB:'Februari',MAC:'Mac',APR:'April',MEI:'Mei',JUN:'Jun',JUL:'Julai',OGO:'Ogos',OGS:'Ogos',SEP:'September',OKT:'Oktober',NOV:'November',DIS:'Disember'};
+function ktwSebut(k){ const m=String(k||'').match(/^(\d{2})(\d{2})(\d{2})H\s+([A-Z]{3})\s+(\d{2})/); if(!m) return k||'';
+  return (+m[1])+' '+(BLN_S[m[4]]||m[4])+', jam '+m[2]+' '+m[3]+' '; }
+function teksSebut(t){ return String(t||'')
+  .replace(/\b(seorang|satu|sebuah|dua|tiga|empat|lima)\s*\(\d+\)/gi,'$1').replace(/\(\s*(\d+)\s*\)/g,'')
+  .replace(/\b(\d{2})(\d{2})H\b/g,(s,a,b)=>'jam '+a+' '+b).replace(/\bGTC\b/g,'G T C').replace(/\bPTI\b/g,'P T I').replace(/\bWNI\b/g,'W N I')
+  .replace(/\bKTW\b/g,'K T W').replace(/–/g,' ').replace(/\s+/g,' ').trim(); }
+function suaraMelayu(){ const vs=speechSynthesis.getVoices(); return vs.find(v=>/^ms/i.test(v.lang))||vs.find(v=>/^id/i.test(v.lang))||null; }
+let svBaca=false;
+function hentiBaca(){ if(TTS) speechSynthesis.cancel(); svBaca=false; $('svBaca').textContent='▶ Baca laporan'; }
+function bacaLaporan(r){ if(!TTS) return;
+  speechSynthesis.cancel();
+  const t=sNama(r)+' ke '+r.bil+'. Kumpulan tarikh waktu: '+ktwSebut(r.ktw)+'. Pos: '+(r.pos||'tidak dinyatakan')+(r.sektor?', Sektor '+r.sektor.split('').join(' '):'')+'. '+teksSebut(r.catatan||'Tiada butiran.');
+  const u=new SpeechSynthesisUtterance(t), v=suaraMelayu(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='ms-MY';
+  u.rate=0.95; u.onend=u.onerror=()=>{ svBaca=false; $('svBaca').textContent='▶ Baca laporan'; };
+  speechSynthesis.speak(u); svBaca=true; $('svBaca').textContent='■ Henti bacaan'; }
+if(TTS){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); }
+$('svBaca').hidden=!TTS;
+$('svBaca').onclick=()=>{ blip(); if(svBaca){ hentiBaca(); return; } const r=suluh.find(x=>x.id===svId); if(r) bacaLaporan(r); };
+['svX','svPrev','svNext','svPeta','svEdit'].forEach(id=>$(id).addEventListener('click',()=>{ if(svBaca) hentiBaca(); }));
+$('svBg').addEventListener('click',e=>{ if(e.target===$('svBg')&&svBaca) hentiBaca(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&svBaca) hentiBaca(); });
+
 const suluhLayer=L.layerGroup();
 function drawSuluh(){ suluhLayer.clearLayers(); if(mode!=='petak'){ suluhLayer.remove(); return; } suluhLayer.addTo(map);
   const SC={PENGLIHATAN:'#1971c2',GTC:'#a61e4d',LAIN:'#5c940d'};
@@ -1748,7 +1790,7 @@ db={ collection:col=>({
   doc:id=>({ set:async rec=>{ await api('simpan',{col,id,rec}); muat(); }, delete:async()=>{ await api('padam',{col,id}); muat(); } }) }) };
 dlApi={ save:async({filename,data})=>{ const u=URL.createObjectURL(data), a=document.createElement('a'); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); } };
 
-const APP_VER='202611201709';
+const APP_VER='202612022132';
 (async()=>{ try{ const t=await fetch(location.pathname+'?cek='+Date.now(),{cache:'no-store'}).then(r=>r.text()); const m=t.match(/APP_VER='(\d+)'/);
   if(m&&m[1]!==APP_VER){ const k='verReload'; let n=0; try{ n=+sessionStorage.getItem(k)||0; }catch(e){}
     if(n<2){ try{ sessionStorage.setItem(k,n+1); }catch(e){} location.replace(location.pathname+'?v='+m[1]+location.hash); } } }catch(e){} })();
